@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Practice Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .stats-bar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            border-left: 4px solid;
+        }
+
+        .stat-card.easy { border-left-color: #28a745; }
+        .stat-card.medium { border-left-color: #ffc107; }
+        .stat-card.hard { border-left-color: #dc3545; }
+        .stat-card.overall { border-left-color: #007bff; }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .overall-progress {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: #e9ecef;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.5s ease;
+            border-radius: 12px;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .filters {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-button {
+            padding: 8px 16px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .filter-button.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .search-input {
+            padding: 10px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            width: 250px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .difficulty-badge {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .difficulty-badge.easy {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .difficulty-badge.medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .difficulty-badge.hard {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .custom-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .custom-checkbox.checked {
+            background: #28a745;
+            border-color: #28a745;
+        }
+
+        .custom-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-weight: bold;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+        }
+
+        .problem-name {
+            font-weight: 500;
+            color: #343a40;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .completed-row {
+            background: #f8fff8;
+        }
+
+        .export-btn {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>SQL Practice Tracker</h1>
+            <p>Track your progress through SQL problems of varying difficulty</p>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stats-grid">
+                <div class="stat-card easy">
+                    <div class="stat-number" id="easy-completed">0</div>
+                    <div class="stat-label">Easy Completed</div>
+                </div>
+                <div class="stat-card medium">
+                    <div class="stat-number" id="medium-completed">0</div>
+                    <div class="stat-label">Medium Completed</div>
+                </div>
+                <div class="stat-card hard">
+                    <div class="stat-number" id="hard-completed">0</div>
+                    <div class="stat-label">Hard Completed</div>
+                </div>
+                <div class="stat-card overall">
+                    <div class="stat-number" id="overall-completed">0</div>
+                    <div class="stat-label">Total Completed</div>
+                </div>
+            </div>
+
+            <div class="overall-progress">
+                <div class="progress-header">
+                    <h3>Overall Progress</h3>
+                    <button class="export-btn" onclick="exportProgress()">Export Progress</button>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                    <div class="progress-text" id="progress-text">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label>Filter by Difficulty:</label>
+                    <button class="filter-button active" data-filter="all">All</button>
+                    <button class="filter-button" data-filter="easy">Easy</button>
+                    <button class="filter-button" data-filter="medium">Medium</button>
+                    <button class="filter-button" data-filter="hard">Hard</button>
+                </div>
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <button class="filter-button active" data-status="all">All</button>
+                    <button class="filter-button" data-status="completed">Completed</button>
+                    <button class="filter-button" data-status="pending">Pending</button>
+                </div>
+                <div class="filter-group">
+                    <input type="text" class="search-input" id="search-input" placeholder="Search problems...">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Problem Name</th>
+                        <th>Difficulty</th>
+                        <th>Category</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="problems-table">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const problems = [
+            // Easy Problems
+            { name: "Combine Two Tables", difficulty: "easy", category: "Joins" },
+            { name: "Employees Earning More Than Their Managers", difficulty: "easy", category: "Self Join" },
+            { name: "Duplicate Emails", difficulty: "easy", category: "GROUP BY" },
+            { name: "Customers Who Never Order", difficulty: "easy", category: "LEFT JOIN" },
+            { name: "Delete Duplicate Emails", difficulty: "easy", category: "DELETE" },
+            { name: "Rising Temperature", difficulty: "easy", category: "Date Functions" },
+            { name: "Game Play Analysis I", difficulty: "easy", category: "GROUP BY" },
+            { name: "Game Play Analysis II", difficulty: "easy", category: "Window Functions" },
+            { name: "Employee Bonus", difficulty: "easy", category: "LEFT JOIN" },
+            { name: "Count Student Number in Departments", difficulty: "easy", category: "LEFT JOIN" },
+            { name: "Find Customer Referee", difficulty: "easy", category: "WHERE" },
+            { name: "Customer Placing the Largest Number of Orders", difficulty: "easy", category: "GROUP BY" },
+            { name: "Big Countries", difficulty: "easy", category: "WHERE" },
+            { name: "Classes More Than 5 Students", difficulty: "easy", category: "GROUP BY" },
+            { name: "Consecutive Available Seats", difficulty: "easy", category: "Self Join" },
+            { name: "Sales Person", difficulty: "easy", category: "Subqueries" },
+            { name: "Triangle Judgement", difficulty: "easy", category: "CASE" },
+            { name: "Shortest Distance in a Line", difficulty: "easy", category: "Self Join" },
+            { name: "Biggest Single Number", difficulty: "easy", category: "Subqueries" },
+            { name: "Exchange Seats", difficulty: "easy", category: "CASE" },
+            { name: "Swap Salary", difficulty: "easy", category: "UPDATE" },
+            { name: "Product Sales Analysis I", difficulty: "easy", category: "Joins" },
+            { name: "Project Employees I", difficulty: "easy", category: "Joins" },
+            { name: "Sales Analysis I", difficulty: "easy", category: "Joins" },
+            { name: "Highest Grade For Each Student", difficulty: "easy", category: "Window Functions" },
+            { name: "Article Views II", difficulty: "easy", category: "GROUP BY" },
+            { name: "Immediate Food Delivery I", difficulty: "easy", category: "Aggregation" },
+            { name: "Customers Who Bought All Products", difficulty: "easy", category: "GROUP BY" },
+            { name: "Unpopular Books", difficulty: "easy", category: "Date Functions" },
+            { name: "Product Price at a Given Date", difficulty: "easy", category: "Subqueries" },
+
+            // Medium Problems
+            { name: "Second Highest Salary", difficulty: "medium", category: "Subqueries" },
+            { name: "Nth Highest Salary", difficulty: "medium", category: "Window Functions" },
+            { name: "Rank Scores", difficulty: "medium", category: "Window Functions" },
+            { name: "Consecutive Numbers", difficulty: "medium", category: "Window Functions" },
+            { name: "Department Highest Salary", difficulty: "medium", category: "Window Functions" },
+            { name: "Department Top Three Salaries", difficulty: "medium", category: "Window Functions" },
+            { name: "Trips and Users", difficulty: "medium", category: "Complex Joins" },
+            { name: "Game Play Analysis III", difficulty: "medium", category: "Window Functions" },
+            { name: "Game Play Analysis IV", difficulty: "medium", category: "Window Functions" },
+            { name: "Managers with ≥5 Direct Reports", difficulty: "medium", category: "GROUP BY" },
+            { name: "Winning Candidate", difficulty: "medium", category: "Joins" },
+            { name: "Highest Answer Rate Question", difficulty: "medium", category: "Aggregation" },
+            { name: "3-Month Rolling Sum Excluding Most Recent", difficulty: "medium", category: "Window Functions" },
+            { name: "Investments in 2016", difficulty: "medium", category: "Complex WHERE" },
+            { name: "Friend Requests I — Overall Acceptance Rate", difficulty: "medium", category: "Aggregation" },
+            { name: "Human Traffic of Stadium", difficulty: "medium", category: "Window Functions" },
+            { name: "Friend Requests II — Most Friends", difficulty: "medium", category: "UNION" },
+            { name: "Tree Node", difficulty: "medium", category: "CASE" },
+            { name: "Shortest Distance in a Plane", difficulty: "medium", category: "Cartesian Product" },
+            { name: "Average Salary: Departments vs Company", difficulty: "medium", category: "Window Functions" },
+            { name: "Students Report by Geography", difficulty: "medium", category: "Pivot" },
+            { name: "Not Boring Movies", difficulty: "medium", category: "WHERE" },
+            { name: "Product Sales Analysis II", difficulty: "medium", category: "Joins" },
+            { name: "Product Sales Analysis III", difficulty: "medium", category: "Window Functions" },
+            { name: "Project Employees II", difficulty: "medium", category: "Aggregation" },
+            { name: "Project Employees III", difficulty: "medium", category: "Window Functions" },
+            { name: "Sales Analysis II", difficulty: "medium", category: "Complex Joins" },
+            { name: "Game Play Analysis V", difficulty: "medium", category: "Complex Analysis" },
+            { name: "New Users Daily Count", difficulty: "medium", category: "Date Functions" },
+            { name: "Active Businesses", difficulty: "medium", category: "Window Functions" },
+            { name: "Market Analysis II", difficulty: "medium", category: "Complex Joins" },
+            { name: "Product Price at a Given Date (Full)", difficulty: "medium", category: "CTEs" },
+
+            // Hard Problems
+            { name: "Median Employee Salary", difficulty: "hard", category: "Advanced Window Functions" },
+            { name: "Median Given Frequency of Numbers", difficulty: "hard", category: "Complex Aggregation" },
+            { name: "Department Counts with Complex Ordering", difficulty: "hard", category: "Advanced Sorting" },
+            { name: "Investments 2016 with Edge Cases", difficulty: "hard", category: "Complex Logic" },
+            { name: "Stadium Consecutive Runs", difficulty: "hard", category: "Advanced Window Functions" },
+            { name: "Department Top Three with Ties", difficulty: "hard", category: "Complex Ranking" },
+            { name: "Trips and Users (Advanced)", difficulty: "hard", category: "Complex Joins" },
+            { name: "Rolling Window Sums", difficulty: "hard", category: "Advanced Window Functions" },
+            { name: "Most Friends with Multi-Winner", difficulty: "hard", category: "Complex Aggregation" },
+            { name: "Acceptance Rate Analysis", difficulty: "hard", category: "Time Series Analysis" }
+        ];
+
+        let completedProblems = new Set();
+        let currentFilter = 'all';
+        let currentStatus = 'all';
+
+        function initializeTable() {
+            const tableBody = document.getElementById('problems-table');
+            tableBody.innerHTML = '';
+
+            problems.forEach((problem, index) => {
+                const row = document.createElement('tr');
+                row.className = completedProblems.has(index) ? 'completed-row' : '';
+                
+                row.innerHTML = `
+                    <td class="checkbox-container">
+                        <div class="custom-checkbox ${completedProblems.has(index) ? 'checked' : ''}" 
+                             onclick="toggleProblem(${index})"></div>
+                    </td>
+                    <td class="problem-name">${problem.name}</td>
+                    <td><span class="difficulty-badge ${problem.difficulty}">${problem.difficulty}</span></td>
+                    <td>${problem.category}</td>
+                    <td><input type="text" style="border:none;background:transparent;width:100%" 
+                               placeholder="Add notes..." id="notes-${index}"></td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+
+            updateStats();
+            applyFilters();
+        }
+
+        function toggleProblem(index) {
+            if (completedProblems.has(index)) {
+                completedProblems.delete(index);
+            } else {
+                completedProblems.add(index);
+            }
+            
+            initializeTable();
+            saveProgress();
+        }
+
+        function updateStats() {
+            const easyCompleted = problems.filter((p, i) => p.difficulty === 'easy' && completedProblems.has(i)).length;
+            const mediumCompleted = problems.filter((p, i) => p.difficulty === 'medium' && completedProblems.has(i)).length;
+            const hardCompleted = problems.filter((p, i) => p.difficulty === 'hard' && completedProblems.has(i)).length;
+            const totalCompleted = completedProblems.size;
+            const totalProblems = problems.length;
+
+            document.getElementById('easy-completed').textContent = `${easyCompleted}/${problems.filter(p => p.difficulty === 'easy').length}`;
+            document.getElementById('medium-completed').textContent = `${mediumCompleted}/${problems.filter(p => p.difficulty === 'medium').length}`;
+            document.getElementById('hard-completed').textContent = `${hardCompleted}/${problems.filter(p => p.difficulty === 'hard').length}`;
+            document.getElementById('overall-completed').textContent = `${totalCompleted}/${totalProblems}`;
+
+            const progressPercent = (totalCompleted / totalProblems) * 100;
+            document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+            document.getElementById('progress-text').textContent = `${Math.round(progressPercent)}%`;
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const rows = document.querySelectorAll('#problems-table tr');
+
+            rows.forEach((row, index) => {
+                const problem = problems[index];
+                const problemName = problem.name.toLowerCase();
+                const isCompleted = completedProblems.has(index);
+
+                let showRow = true;
+
+                // Difficulty filter
+                if (currentFilter !== 'all' && problem.difficulty !== currentFilter) {
+                    showRow = false;
+                }
+
+                // Status filter
+                if (currentStatus === 'completed' && !isCompleted) {
+                    showRow = false;
+                } else if (currentStatus === 'pending' && isCompleted) {
+                    showRow = false;
+                }
+
+                // Search filter
+                if (searchTerm && !problemName.includes(searchTerm)) {
+                    showRow = false;
+                }
+
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+
+        function exportProgress() {
+            const data = problems.map((problem, index) => ({
+                name: problem.name,
+                difficulty: problem.difficulty,
+                category: problem.category,
+                completed: completedProblems.has(index) ? 'Yes' : 'No',
+                notes: document.getElementById(`notes-${index}`)?.value || ''
+            }));
+
+            const csv = [
+                ['Problem Name', 'Difficulty', 'Category', 'Completed', 'Notes'],
+                ...data.map(row => [row.name, row.difficulty, row.category, row.completed, row.notes])
+            ].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sql_practice_progress.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveProgress() {
+            const progressData = {
+                completed: Array.from(completedProblems),
+                notes: {}
+            };
+
+            problems.forEach((_, index) => {
+                const notesElement = document.getElementById(`notes-${index}`);
+                if (notesElement && notesElement.value) {
+                    progressData.notes[index] = notesElement.value;
+                }
+            });
+
+            localStorage.setItem('sqlPracticeProgress', JSON.stringify(progressData));
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('sqlPracticeProgress');
+            if (saved) {
+                const progressData = JSON.parse(saved);
+                completedProblems = new Set(progressData.completed || []);
+                
+                // Load notes after table is initialized
+                setTimeout(() => {
+                    Object.entries(progressData.notes || {}).forEach(([index, note]) => {
+                        const notesElement = document.getElementById(`notes-${index}`);
+                        if (notesElement) {
+                            notesElement.value = note;
+                        }
+                    });
+                }, 100);
+            }
+        }
+
+        // Event listeners
+        document.querySelectorAll('[data-filter]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.filter;
+                applyFilters();
+            });
+        });
+
+        document.querySelectorAll('[data-status]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('[data-status]').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentStatus = e.target.dataset.status;
+                applyFilters();
+            });
+        });
+
+        document.getElementById('search-input').addEventListener('input', applyFilters);
+
+        // Initialize the application
+        loadProgress();
+        initializeTable();
+
+        // Save notes when they change
+        document.addEventListener('input', (e) => {
+            if (e.target.id && e.target.id.startsWith('notes-')) {
+                saveProgress();
+            }
+        });
+    </script>
+</body>
+</html>
